@@ -9,13 +9,13 @@ produced it.
 
 **Focus:** ML Systems and MLOps, with a quantitative research thread that runs
 throughout (probability, time series, leakage-free evaluation).
-**Window:** 28 Nov to 27 Dec 2026, one tagged release per day.
+**Window:** 1 to 30 Dec 2026, one tagged release per day.
 
 ## Progress
 
 | Day | Date   | Deliverable | Evidence | Release |
 |-----|--------|-------------|----------|---------|
-| 1   | 28 Nov | Point-in-time SQLite pipeline, PyTorch baseline, profiled bottleneck | [report](benchmarks/results/day01-reference-cloud.md) · [log](notes/daily/day-01.md) | `day-01` |
+| 1   | 1 Dec  | Point-in-time SQLite pipeline, PyTorch baseline, profiled bottleneck | [report](benchmarks/results/day01-reference-cloud.md) · [log](notes/daily/day-01.md) | `day-01` |
 
 The full 30-day plan, with daily deliverables and weekly exit criteria, is in
 [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -38,10 +38,10 @@ The full 30-day plan, with daily deliverables and weekly exit criteria, is in
 
 | Week | Dates          | Theme | Exit criterion |
 |------|----------------|-------|----------------|
-| 1 | 28 Nov to 4 Dec  | Data, SQL, numerics, profiling | Leakage-tested pipeline; profiled speedup over a reference; IC with a confidence interval |
-| 2 | 5 to 11 Dec      | Training internals | Autograd that matches PyTorch gradients; small GPT with a KV cache; measured vs predicted speedup |
-| 3 | 12 to 18 Dec     | Linux performance and GPU | Roofline analysis; a tested Triton kernel benchmarked against PyTorch |
-| 4 | 19 to 27 Dec     | Serving, MLOps, native extensions | Batched inference service with p50/p99 under load; Rust or C++ hot path; reproducible capstone |
+| 1 | 1 to 7 Dec       | Data, SQL, numerics, profiling | Leakage-tested pipeline; profiled speedup over a reference; IC with a confidence interval |
+| 2 | 8 to 14 Dec      | Training internals | Autograd that matches PyTorch gradients; small GPT with a KV cache; measured vs predicted speedup |
+| 3 | 15 to 21 Dec     | Linux performance and GPU | Roofline analysis; a tested Triton kernel benchmarked against PyTorch |
+| 4 | 22 to 30 Dec     | Serving, MLOps, native extensions | Batched inference service with p50/p99 under load; Rust or C++ hot path; reproducible capstone |
 
 ## Day 1 result
 
