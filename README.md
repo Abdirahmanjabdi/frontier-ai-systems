@@ -1,96 +1,91 @@
 # Frontier AI Systems
 
-A 30-day, measured, test-first build toward **ML Systems / MLOps engineering**, with
-**quantitative research** as a deliberate second thread. Day 1 is 28 Nov 2026. Day 30 is
-27 Dec 2026. The graduate AI engineer role starts in January, and this repo is what I walk
-in with.
+[![ci](https://github.com/Abdirahmanjabdi/frontier-ai-systems/actions/workflows/ci.yml/badge.svg)](https://github.com/Abdirahmanjabdi/frontier-ai-systems/actions/workflows/ci.yml)
 
-## The bet
+A 30-day public build of the ML systems stack, from first principles. It covers
+point-in-time data, training internals, GPU kernels, and production inference. Every
+claim comes with a test, and every performance number comes with the script that
+produced it.
 
-Frontier labs and top quant firms pay for people who can make a model **correct, fast and
-operable** at scale. That skill set compounds with an AI engineering job from week one, and
-it is the shortest honest path to lead MLOps, ML infrastructure at a frontier lab, and the
-data and execution side of quant.
+**Focus:** ML Systems and MLOps, with a quantitative research thread that runs
+throughout (probability, time series, leakage-free evaluation).
+**Window:** 28 Nov to 27 Dec 2026, one tagged release per day.
 
-So the track is:
+## Progress
 
-| Priority  | Track                          | What it means here                                                      |
-|-----------|--------------------------------|-------------------------------------------------------------------------|
-| Primary   | ML Systems / MLOps             | training and inference pipelines, profiling, kernels, serving, CI, observability |
-| Secondary | Quant (dev + research)         | probability, time series, point-in-time data, leakage-free evaluation, IC |
-| Exposure  | GenAI application layer        | attention, RAG, evals: enough to build and evaluate, not to specialize  |
+| Day | Date   | Deliverable | Evidence | Release |
+|-----|--------|-------------|----------|---------|
+| 1   | 28 Nov | Point-in-time SQLite pipeline, PyTorch baseline, profiled bottleneck | [report](benchmarks/results/day01-reference-cloud.md) · [log](notes/daily/day-01.md) | `day-01` |
 
-Breadth is not the goal. **One serious system, end to end, with numbers** is the goal.
+The full 30-day plan, with daily deliverables and weekly exit criteria, is in
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Reality check
+## Engineering standards
 
-- Mastery of any one of these domains takes years. One month buys correct mental models,
-  working code, and a public record of measured results. That is enough to stand out on day
-  one of a graduate role, and it is not enough to coast.
-- 360 hours is 12 hours a day. Treat it as a ceiling. Plan 9 to 10 deep hours, one half day
-  off a week, and sleep. Burnout on day 12 costs more than a lighter day 6.
-- Compensation follows scope, and scope follows a track record of shipped, measured systems.
-  This repo is the start of that record, not a shortcut around it.
+1. **First principles before frameworks.** Autograd, attention, the as-of join and at
+   least one GPU kernel are built from scratch and tested against the library version.
+2. **Measured, not asserted.** Each result in `benchmarks/results/` states its hardware
+   and reports the median of repeated runs, along with the command that reproduces it.
+3. **Correctness is enforced by tests.** Point-in-time and no-leakage rules are encoded
+   in `tests/`. An optimized implementation has to pass the same tests as the
+   reference.
+4. **Production discipline.** `ruff`, `mypy --strict` and `pytest` run in CI on every
+   push. Commits are small and the messages explain why.
+5. **Honest reporting.** Negative results are kept. When an optimization loses, the
+   report says so and explains why.
 
-## Rules
+## Plan at a glance
 
-1. **First principles before wrappers.** Build autograd, attention, the as-of join and a
-   kernel yourself once. Then use the library and know what it does.
-2. **No number without a measurement.** Every performance claim links to a script in
-   `benchmarks/` and a report in `benchmarks/results/`. Median of several runs, hardware stated.
-3. **Correctness is a test, not a feeling.** Point-in-time and no-leakage rules live in
-   `tests/`. A faster implementation must pass the same tests as the slow reference.
-4. **Production discipline.** `ruff`, `mypy --strict`, `pytest` and CI on every push. Small
-   commits with messages that say why.
-5. **Post what you measured, daily.** Each LinkedIn post comes from that day's log in
-   `notes/daily/`: one claim, one number, one thing that surprised you.
+| Week | Dates          | Theme | Exit criterion |
+|------|----------------|-------|----------------|
+| 1 | 28 Nov to 4 Dec  | Data, SQL, numerics, profiling | Leakage-tested pipeline; profiled speedup over a reference; IC with a confidence interval |
+| 2 | 5 to 11 Dec      | Training internals | Autograd that matches PyTorch gradients; small GPT with a KV cache; measured vs predicted speedup |
+| 3 | 12 to 18 Dec     | Linux performance and GPU | Roofline analysis; a tested Triton kernel benchmarked against PyTorch |
+| 4 | 19 to 27 Dec     | Serving, MLOps, native extensions | Batched inference service with p50/p99 under load; Rust or C++ hot path; reproducible capstone |
 
-## Roadmap (summary)
+## Day 1 result
 
-Full day-by-day plan with exit criteria: [docs/ROADMAP.md](docs/ROADMAP.md).
+On the reference run, a row-by-row Python loop beat the indexed SQL query (0.92x),
+even though the as-of index on its own gave a 7x speedup. The cause is a correlated
+subquery that runs once per output row. Rewriting it as a range join is the Day 2
+deliverable. A second finding: Python's `sqlite3` statement cache returned a stale
+`EXPLAIN QUERY PLAN` after `DROP INDEX`. The fix keys the statement on
+`PRAGMA schema_version`. See the
+[report](benchmarks/results/day01-reference-cloud.md).
 
-| Week | Dates          | Theme                                   | Exit artifact                                                    |
-|------|----------------|-----------------------------------------|------------------------------------------------------------------|
-| 1    | 28 Nov - 4 Dec | Data, SQL, numerics, profiling          | point-in-time pipeline + PyTorch baseline, profiled and tested    |
-| 2    | 5 - 11 Dec     | ML internals: autograd, transformer, evals | from-scratch autograd; small GPT with KV cache; tokens/s measured |
-| 3    | 12 - 18 Dec    | Linux performance + GPU                 | roofline analysis; a Triton kernel beating the PyTorch baseline   |
-| 4    | 19 - 27 Dec    | Serving, MLOps, C++/Rust hot path       | batched inference service with p50/p99, Rust or C++ extension, capstone write-up |
-
-## Layout
+## Repository layout
 
 ```text
 frontier-ai-systems/
 ├── src/frontier/
 │   ├── pit/          # point-in-time SQLite pipeline: schema, synthetic data, features
-│   ├── baseline/     # PyTorch baseline: time split, embargo, IC
+│   ├── baseline/     # PyTorch baseline: time split, embargo, information coefficient
 │   ├── profiling/    # timing and cProfile helpers
 │   └── day01.py      # Day 1 end-to-end run
-├── tests/            # the contracts: no lookahead, SQL == reference, determinism
-├── benchmarks/       # benchmark notes; results/ holds dated reports
-├── capstone/         # the end-to-end system this month builds toward
-├── docs/ROADMAP.md   # 30-day plan with daily deliverables and weekly gates
-└── notes/            # baseline audit, daily logs (each one doubles as a LinkedIn draft)
+├── tests/            # contracts: no lookahead, SQL matches reference, determinism
+├── benchmarks/       # methodology; results/ holds dated, reproducible reports
+├── capstone/         # the end-to-end system the month builds toward
+├── docs/             # roadmap and release process (RELEASING.md)
+├── scripts/          # release tooling
+└── notes/daily/      # one engineering log per day
 ```
 
-Later weeks add `src/frontier/autograd/`, `src/frontier/gpt/`, `kernels/`, `serving/` and
-`rust/` as they are built. Nothing is scaffolded before it has code in it.
+New modules (`autograd/`, `gpt/`, `kernels/`, `serving/`, `rust/`) are added on the
+day they first contain working, tested code.
 
-## Run it
+## Reproduce
 
-Python 3.12+ (Ubuntu 24.04 in WSL ships 3.12).
+Requires Python 3.12 or later.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install torch --index-url https://download.pytorch.org/whl/cpu   # or the CUDA build
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # or a CUDA build
 pip install -e ".[dev]"
 
 ruff check . && ruff format --check . && mypy && pytest
 python -m frontier.day01 --report benchmarks/results/day01-$(hostname).md
 ```
 
-## Day 1 finding, already
+## License
 
-On the reference machine the hand-written Python loop **beats** the indexed SQL query
-(about 0.9x), and the as-of index alone is worth about 7x. The "obvious" fast path was not
-the fast path. Day 1's job is to find out why on your machine and fix it. See
-[benchmarks/results/day01-reference-cloud.md](benchmarks/results/day01-reference-cloud.md).
+MIT. See [LICENSE](LICENSE).
