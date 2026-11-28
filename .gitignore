@@ -13,3 +13,6 @@ dist/
 *.db
 data/
 runs/
+
+# personal notes, never published
+notes/private/

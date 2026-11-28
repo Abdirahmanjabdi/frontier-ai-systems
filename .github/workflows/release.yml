@@ -1,0 +1,44 @@
+name: release
+
+on:
+  push:
+    tags: ["day-*", "v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
+      - name: Checks
+        run: ruff check . && ruff format --check . && mypy && pytest -q
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$TAG" == day-* ]]; then
+            notes="notes/daily/${TAG}.md"
+            title="$(head -n 1 "$notes" | sed 's/^# *//')"
+          else
+            notes="capstone/README.md"
+            title="$TAG"
+          fi
+          # Relative links in the log break on the release page; pin them to the tag.
+          base="https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}"
+          dir="$(dirname "$notes")"
+          sed -E \
+            -e "s#\]\(\.\./\.\./#](${base}/#g" \
+            -e "s#\]\(\.\./#](${base}/$(dirname "$dir")/#g" \
+            "$notes" > release-notes.md
+          gh release create "$TAG" --title "$title" --notes-file release-notes.md --verify-tag

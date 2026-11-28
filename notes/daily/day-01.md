@@ -1,64 +1,66 @@
-# Day 01: The fast path wasn't the fast path
+# Day 01: The obvious fast path wasn't the fast path
 
-Date: 2026-11-28 · Hours (deep): __ · Gate progress: week 1, tooling + pipeline
+**Date:** 2026-11-28 · **Release:** `day-01` · **Roadmap:** week 1, tooling and Day 1 pipeline
 
-## What I set out to do
-Pick the track, audit my baseline, and stand up one end-to-end mini-project: a point-in-time
-SQL pipeline, a PyTorch baseline, and one profiled bottleneck.
+## Objective
+Set the direction for the month (ML Systems and MLOps first, quantitative research as a
+second thread), set up production tooling, and build one end-to-end mini-project: a
+point-in-time SQL data pipeline, a PyTorch baseline, and one profiled bottleneck.
 
-## What I built
-- Track: ML Systems / MLOps primary, quant secondary.
-- Tooling: ruff, mypy --strict, pytest, GitHub Actions CI.
-- `frontier.pit`: bitemporal SQLite schema (valid time vs publication time, restatements),
-  synthetic market data, SQL feature pipeline with an as-of join, and a pure-Python reference.
-- `frontier.baseline`: PyTorch MLP with a time split, 5-day embargo, train-only normalization,
-  and information coefficient.
-- Tests that fail if a feature can see the future.
+## What shipped
+- **Tooling:** `ruff`, `mypy --strict`, `pytest` with coverage, and GitHub Actions CI on
+  Python 3.12 and 3.13, including an end-to-end smoke run.
+- **`frontier.pit`:** a bitemporal SQLite schema that separates the period a number
+  describes from the date it was published, and models restatements. It comes with
+  synthetic market data containing 20 to 45 day reporting lags and restatements, a SQL
+  feature pipeline (window functions plus an as-of join), and a pure-Python reference
+  implementation.
+- **`frontier.baseline`:** a PyTorch MLP with a time-ordered split, a 5-day embargo between
+  train and test, and normalization fitted on train only. It reports MSE and the
+  information coefficient (IC).
+- **Tests (11):**
+  - SQL output matches the reference implementation.
+  - No feature uses data published after its date.
+  - A restatement takes effect only from its publication date.
+  - Labels are true forward returns.
+  - An index changes the query plan but not the results.
+  - Training is deterministic.
 
-## What I measured
-Fill in from your own run: `python -m frontier.day01 --report benchmarks/results/day01-$(hostname).md`
+## Results
+Reference run: cloud container, x86_64, Python 3.13, SQLite 3.53, 50 tickers x 750 days.
+Median of 3 runs.
 
-| What | Reference (cloud) | My laptop | How measured |
-|------|-------------------|-----------|--------------|
-| Naive Python feature build | ~129 ms | | median of 3, 50 tickers x 750 days |
-| SQL, no as-of index | ~984 ms | | same |
-| SQL, with as-of index | ~139 ms | | same |
-| Baseline test IC | +0.065 | | 20 epochs, seed 0 |
+| Implementation | Median time |
+|----------------|-------------|
+| Pure-Python loop | 129 ms |
+| SQL, no as-of index | 984 ms |
+| SQL, with as-of index | 139 ms |
+| SQL, with index, Python UDFs for `ln`/`sqrt` | 196 ms |
 
-## What surprised me
-- The row-by-row Python loop was about as fast as the indexed SQL query, and faster than it
-  on the reference run. The correlated subquery runs once per output row.
-- Python's sqlite3 statement cache returned a stale `EXPLAIN QUERY PLAN` after `DROP INDEX`.
-  The fix keys the statement text on `PRAGMA schema_version`.
+Baseline: 25.7k train rows and 6.7k test rows. Test IC is +0.065 for a single seed and a
+single split, with no confidence interval yet.
 
-## What broke / what I don't understand yet
--
+Full report: [day01-reference-cloud.md](../../benchmarks/results/day01-reference-cloud.md)
 
-## Tomorrow
-Rewrite the as-of join so indexed SQL beats the naive loop, with every test still green.
+## Analysis
+- The index is worth about 7x. Without it, every output row scans the whole fundamentals
+  table (`SCAN f`). With it, each lookup is an index search
+  (`SEARCH f USING INDEX ix_fund_asof`).
+- Even with the index, the SQL query doesn't beat the Python loop. The as-of lookup is a
+  correlated scalar subquery that runs once for each of about 32k rows, while the Python
+  version does one sorted scan per ticker. The fix is set-based: precompute each
+  fundamental's visibility interval and join on a range.
+- Python's `sqlite3` statement cache returned a stale `EXPLAIN QUERY PLAN` after
+  `DROP INDEX`. The cache is keyed on the SQL text, and a cached EXPLAIN is not re-planned
+  after a schema change. Keying the statement on `PRAGMA schema_version` fixes it, and a
+  test now covers it.
 
----
+## Open questions
+- How much of the SQL time is the correlated subquery and how much is the three window
+  passes? Next step: time each CTE separately.
+- An IC of +0.065 on one split is not evidence of a signal. It needs a bootstrap interval
+  and walk-forward validation (days 5 and 6).
 
-## LinkedIn draft
-
-> I expected SQL to crush a Python for-loop. On day 1 it lost.
->
-> I'm spending the month before my graduate AI engineer role building ML systems from first
-> principles, and posting what I measure. Day 1: a point-in-time feature pipeline, where
-> each feature may only use data the market could actually see on that date (earnings are
-> published weeks after the quarter ends, and sometimes restated).
->
-> Same contract, tested against each other:
-> • naive Python loop: <your number> ms
-> • SQL, no index: <your number> ms
-> • SQL, with an as-of index: <your number> ms
->
-> The index was worth ~7x. It still didn't beat the loop: a correlated subquery runs once per
-> output row. Tomorrow I rewrite it as a range join.
->
-> Bonus bug: Python's sqlite3 statement cache served a stale query plan after I dropped the
-> index. Measure the thing, then measure the measurement.
->
-> Code and tests: <repo link>
->
-> Day 1/30. #MLOps #MachineLearning #DataEngineering
+## Next
+Day 2: rewrite the as-of join as a range join so indexed SQL beats the reference loop,
+with every test still passing.
