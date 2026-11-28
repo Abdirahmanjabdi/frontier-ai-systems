@@ -1,6 +1,6 @@
 # Day 01: The obvious fast path wasn't the fast path
 
-**Date:** 2026-11-28 · **Release:** `day-01` · **Roadmap:** week 1, tooling and Day 1 pipeline
+**Date:** 2026-12-01 · **Release:** `day-01` · **Roadmap:** week 1, tooling and Day 1 pipeline
 
 ## Objective
 Set the direction for the month (ML Systems and MLOps first, quantitative research as a
